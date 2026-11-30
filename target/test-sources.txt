@@ -1,0 +1,8 @@
+/home/ahmed/Code/frontend/smart-energy-brain/src/test/java/com/smartenergybrain/Assertions.java
+/home/ahmed/Code/frontend/smart-energy-brain/src/test/java/com/smartenergybrain/DemandForecasterTest.java
+/home/ahmed/Code/frontend/smart-energy-brain/src/test/java/com/smartenergybrain/JsonCodecTest.java
+/home/ahmed/Code/frontend/smart-energy-brain/src/test/java/com/smartenergybrain/AnomalyDetectorTest.java
+/home/ahmed/Code/frontend/smart-energy-brain/src/test/java/com/smartenergybrain/TestRunner.java
+/home/ahmed/Code/frontend/smart-energy-brain/src/test/java/com/smartenergybrain/EnergyOptimizerTest.java
+/home/ahmed/Code/frontend/smart-energy-brain/src/test/java/com/smartenergybrain/HomeDigitalTwinTest.java
+/home/ahmed/Code/frontend/smart-energy-brain/src/test/java/com/smartenergybrain/RestApiIntegrationTest.java

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Energy Brain — Home Energy OS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">⚡</div>
+        <div>
+          <h1>Smart Energy Brain</h1>
+          <p class="subtitle">AI Home Microgrid &amp; MPC Optimization OS</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="pill" id="sim-clock-pill">
+          <span class="dot live"></span>
+          <span id="sim-clock">--:--</span>
+          <span class="sep">·</span>
+          <span id="tariff-badge" class="badge">--</span>
+        </div>
+
+        <label class="toggle-pill" title="When enabled, AI automatically applies high-confidence MPC optimizations">
+          <input type="checkbox" id="autopilot-toggle" />
+          <span>AI Autopilot</span>
+        </label>
+
+        <label class="toggle-pill" title="Simulate live 15-minute telemetry ticks every 5 seconds">
+          <input type="checkbox" id="autotick-toggle" checked />
+          <span>Live Tick</span>
+        </label>
+
+        <button class="btn btn-ghost" id="btn-step-1h" title="Advance simulation by 1 hour">+1h</button>
+        <button class="btn btn-ghost" id="btn-step-6h" title="Fast-forward simulation by 6 hours">+6h</button>
+        <button class="btn btn-warn" id="btn-spike-demo" title="Simulate an unexpected peak load spike">Spike Demo</button>
+      </div>
+    </header>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Home Demand</span>
+        <strong class="kpi-value" id="kpi-load">-- kW</strong>
+        <span class="kpi-sub" id="kpi-temp">Indoor --°C</span>
+      </article>
+      <article class="kpi-card solar">
+        <span class="kpi-label">Solar PV Output</span>
+        <strong class="kpi-value" id="kpi-solar">-- kW</strong>
+        <span class="kpi-sub" id="kpi-self-use">Self-use --%</span>
+      </article>
+      <article class="kpi-card battery">
+        <span class="kpi-label">Home Battery</span>
+        <strong class="kpi-value" id="kpi-soc">--%</strong>
+        <span class="kpi-sub" id="kpi-bat-mode">--</span>
+      </article>
+      <article class="kpi-card grid">
+        <span class="kpi-label">Grid Exchange</span>
+        <strong class="kpi-value" id="kpi-grid">-- kW</strong>
+        <span class="kpi-sub" id="kpi-rate">$--/kWh</span>
+      </article>
+      <article class="kpi-card savings">
+        <span class="kpi-label">AI 24h Projected Savings</span>
+        <strong class="kpi-value" id="kpi-savings">$--</strong>
+        <span class="kpi-sub" id="kpi-carbon">-- kg CO₂ avoided</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Today's Net Cost</span>
+        <strong class="kpi-value" id="kpi-today-cost">$--</strong>
+        <span class="kpi-sub" id="kpi-mae">ML MAE -- kW</span>
+      </article>
+    </section>
+
+    <main class="main-grid">
+      <!-- Left Column: Power Flow + 24h Forecast Chart + Appliances -->
+      <div class="col-left">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Live Microgrid Energy Flow</h2>
+            <div class="sim-selects">
+              <select id="weather-select" aria-label="Weather condition">
+                <option value="SUNNY">☀ Sunny</option>
+                <option value="PARTLY_CLOUDY">⛅ Partly Cloudy</option>
+                <option value="OVERCAST">☁ Overcast</option>
+                <option value="HEATWAVE">🔥 Heatwave</option>
+                <option value="STORM">⛈ Storm</option>
+              </select>
+              <label class="inline-check">
+                <input type="checkbox" id="cpp-toggle" />
+                <span>Critical Peak Event</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flow-diagram">
+            <div class="flow-node solar-node">
+              <div class="node-title">☀ Rooftop Solar</div>
+              <div class="node-val" id="flow-solar">0.00 kW</div>
+              <div class="node-meta" id="flow-weather">--</div>
+            </div>
+            <div class="flow-connector" id="conn-solar"><span>→</span></div>
+            <div class="flow-node home-node">
+              <div class="node-title">🏠 Smart Home</div>
+              <div class="node-val" id="flow-home">0.00 kW</div>
+              <div class="node-meta" id="flow-comfort">Target --°C</div>
+            </div>
+            <div class="flow-connector" id="conn-grid"><span>↔</span></div>
+            <div class="flow-node grid-node">
+              <div class="node-title">🗼 Utility Grid</div>
+              <div class="node-val" id="flow-grid">0.00 kW</div>
+              <div class="node-meta" id="flow-grid-dir">--</div>
+            </div>
+            <div class="flow-node bat-node">
+              <div class="node-title">🔋 Battery Storage</div>
+              <div class="node-val" id="flow-bat">0.00 kW</div>
+              <div class="node-meta" id="flow-soc">--% SoC</div>
+              <div class="bat-mode-bar">
+                <button class="mini-btn" data-bat-mode="SELF_CONSUME">Self-Use</button>
+                <button class="mini-btn" data-bat-mode="CHARGE_FROM_GRID">Charge</button>
+                <button class="mini-btn" data-bat-mode="DISCHARGE_TO_HOME">Discharge</button>
+                <button class="mini-btn" data-bat-mode="HOLD">Hold</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>24-Hour AI Forecast &amp; MPC Battery Schedule</h2>
+            <div class="legend">
+              <span class="leg"><i class="sw load"></i>Load (kW)</span>
+              <span class="leg"><i class="sw solar"></i>Solar (kW)</span>
+              <span class="leg"><i class="sw soc"></i>Optimal SoC (%)</span>
+              <span class="leg"><i class="sw peak"></i>Peak Tariff</span>
+            </div>
+          </div>
+          <canvas id="forecast-canvas" width="840" height="260"></canvas>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Smart Appliances &amp; Controllable Loads</h2>
+            <span class="muted" id="appliance-summary">-- active</span>
+          </div>
+          <div class="appliance-list" id="appliance-list"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: AI Recommendations + Anomalies + AI Advisor Chat -->
+      <div class="col-right">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>AI Optimization Recommendations</h2>
+            <span class="badge accent" id="rec-count">0</span>
+          </div>
+          <div id="recommendations-list" class="stack-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Anomaly &amp; Grid Diagnostics</h2>
+            <span class="badge" id="anomaly-count">0</span>
+          </div>
+          <div id="anomalies-list" class="stack-list"></div>
+        </section>
+
+        <section class="panel advisor-panel">
+          <div class="panel-head">
+            <h2>AI Energy Advisor</h2>
+            <span class="muted">Grounded in live telemetry</span>
+          </div>
+          <div id="advisor-messages" class="advisor-messages">
+            <div class="msg bot">
+              Ask me about your bill, optimal EV charging window, battery MPC strategy, solar forecast, or active anomalies.
+            </div>
+          </div>
+          <div class="prompt-chips" id="prompt-chips">
+            <button class="chip" data-q="How much can I save today?">How much can I save today?</button>
+            <button class="chip" data-q="When should I charge my EV?">When should I charge my EV?</button>
+            <button class="chip" data-q="What is consuming the most power?">Top power consumers?</button>
+            <button class="chip" data-q="Check for energy anomalies">Check anomalies</button>
+          </div>
+          <form id="advisor-form" class="advisor-form">
+            <input type="text" id="advisor-input" placeholder="Ask Smart Energy Brain..." autocomplete="off" required />
+            <button type="submit" class="btn btn-primary">Ask</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Autonomous Action Log</h2>
+            <button class="btn btn-ghost small" id="btn-reset">Reset Twin</button>
+          </div>
+          <div id="action-log" class="action-log"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
